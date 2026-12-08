@@ -2,6 +2,13 @@ import { Controller, Get, Param, Query } from '@nestjs/common'
 
 import { RiskService } from './risk.service'
 
+/** Numeric query parameter; anything that is not a finite number counts as absent, so the service default and clamp apply. */
+const num = (v?: string): number | undefined => {
+    if (v === undefined || v.trim() === '') return undefined
+    const n = Number(v)
+    return Number.isFinite(n) ? n : undefined
+}
+
 /**
  * Bid-rigging risk API (read-only, public).
  *   GET /api/risk/summary
@@ -35,9 +42,9 @@ export class RiskController {
         @Query('region') region?: string,
     ) {
         return this.riskService.ranking({
-            limit: limit ? Number(limit) : undefined,
-            offset: offset ? Number(offset) : undefined,
-            minTenders: minTenders ? Number(minTenders) : undefined,
+            limit: num(limit),
+            offset: num(offset),
+            minTenders: num(minTenders),
             excludeKnown: excludeKnown === '1' || excludeKnown === 'true',
             fullCoverageOnly: fullCoverageOnly === '1' || fullCoverageOnly === 'true',
             q,
@@ -52,7 +59,7 @@ export class RiskController {
 
     @Get('regions')
     regions(@Query('minTenders') minTenders?: string) {
-        return this.riskService.regions(minTenders ? Number(minTenders) : undefined)
+        return this.riskService.regions(num(minTenders))
     }
 
     @Get('backtest')
@@ -63,9 +70,9 @@ export class RiskController {
     @Get('backtest/:year')
     backtest(@Param('year') year: string, @Query('limit') limit?: string, @Query('fullCoverageOnly') fullCoverageOnly?: string, @Query('minTenders') minTenders?: string) {
         return this.riskService.backtest(Number(year), {
-            limit: limit ? Number(limit) : undefined,
+            limit: num(limit),
             fullCoverageOnly: fullCoverageOnly === undefined ? true : fullCoverageOnly === '1' || fullCoverageOnly === 'true',
-            minTenders: minTenders === undefined ? undefined : Number(minTenders),
+            minTenders: num(minTenders),
         })
     }
 
@@ -81,7 +88,7 @@ export class RiskController {
 
     @Get('company/:edrpou/graph')
     graph(@Param('edrpou') edrpou: string, @Query('limit') limit?: string) {
-        return this.riskService.graph(edrpou.trim(), limit ? Number(limit) : undefined)
+        return this.riskService.graph(edrpou.trim(), num(limit))
     }
 
     @Get('company/:edrpou/evidence')

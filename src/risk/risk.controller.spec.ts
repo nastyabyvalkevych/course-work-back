@@ -30,6 +30,15 @@ describe('RiskController', () => {
         )
     })
 
+    it('treats non-numeric limits as absent so the service clamp applies', async () => {
+        await controller.ranking('abc', 'xyz', 'NaN', undefined, undefined, undefined)
+        expect(service.ranking).toHaveBeenLastCalledWith(
+            expect.objectContaining({ limit: undefined, offset: undefined, minTenders: undefined }),
+        )
+        await controller.graph('12345678', 'Infinity')
+        expect(service.graph).toHaveBeenLastCalledWith('12345678', undefined)
+    })
+
     it('trims identifiers before delegating', async () => {
         await controller.company(' 12345678 ')
         expect(service.company).toHaveBeenCalledWith('12345678')
